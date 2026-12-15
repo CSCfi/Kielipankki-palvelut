@@ -9,6 +9,9 @@ From: python:3.10-slim
         && rm -rf /var/lib/apt/lists/*
 
     pip install --upgrade pip
+    #to mitigate Emudhra
+    sed -i 's|^mozilla/emSign_ECC_Root_CA_-_G3.crt|!mozilla/emSign_ECC_Root_CA_-_G3.crt|' /etc/ca-certificates.conf
+    update-ca-certificates --fresh
 
     # Clone and install trankit
     cd /opt
