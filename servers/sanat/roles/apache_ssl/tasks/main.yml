@@ -28,6 +28,7 @@
   shell:
     cmd: >
       certbot certonly --apache --server https://{{ acme_endpoint }}
+      --key-type ecdsa --elliptic-curve secp384r1
       --non-interactive --agree-tos
       {% for domain in item %}
       -d  {{ domain }}
