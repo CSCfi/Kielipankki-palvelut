@@ -16,6 +16,7 @@ pip install -r requirements_dev.txt
  - Ansible (developed on version 2)
  - Ansible-Galaxy (developed on version 2)
  - Install the required roles and collections with `ansible-galaxy install -r requirements.yml`.
+ - To use Kielipankki-passwords for the vault password set it up and add `--vault-password-file <(/usr/bin/pass lb_passwords/sanat/ansible_vault_pw)` to the `ansible-playbook` commands below
 
 ## Usage
 
