@@ -43,3 +43,21 @@
       tags: elasticsearch
     - role: matomo
       tags: matomo
+
+  tasks:
+    - name: Disable PHP session upload progress tracking
+      ansible.builtin.copy:
+        dest: /etc/php.d/99-sanat-session.ini
+        content: |
+          session.upload_progress.enabled = Off
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload PHP-FPM
+      tags: [php, php-session]
+
+  handlers:
+    - name: Reload PHP-FPM
+      ansible.builtin.service:
+        name: php-fpm
+        state: reloaded
