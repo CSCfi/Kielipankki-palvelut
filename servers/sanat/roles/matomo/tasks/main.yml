@@ -10,13 +10,13 @@
   block:
     - name: Fetch latest version number
       ansible.builtin.uri:
-        url: https://builds.matomo.org/LATEST_5X
+        url: https://builds.matomo.org/LATEST_6X
         return_content: true
       register: fetched_matomo_version
       check_mode: no
     - name: Decode latest version number
       ansible.builtin.set_fact:
-        matomo_latest_version: "{{ fetched_matomo_version.content }}"
+        matomo_latest_version: "{{ fetched_matomo_version.content | trim }}"
 
 - name: Check Matomo Installation Version
   block:
@@ -31,19 +31,26 @@
       when: matomo_installation.stat.exists
     - name: Fetch installed version
       ansible.builtin.command: "'{{ matomo_deploy_dir }}/console' core:version"
+      changed_when: false
       register: matomo_installed_version_output
       check_mode: no
       when: matomo_installation.stat.exists
     - name: Decode installed version number
       ansible.builtin.set_fact:
-        matomo_installed_version: "{{ matomo_installed_version_output.stdout }}"
-      when: matomo_installed_version_output.skipped is not defined or not matomo_installed_version_output.skipped
+        matomo_installed_version: "{{ matomo_installed_version_output.stdout | trim }}"
+      when: matomo_installation.stat.exists
 
 - name: Print Matomo versions
   ansible.builtin.debug:
     msg: >
       Latest stable version of Matomo is: {{ matomo_latest_version | default('UNKNOWN') }} and
       installed version is: {{ matomo_installed_version | default('UNKNOWN') }}
+
+- name: Validate Matomo versions before installing files
+  ansible.builtin.assert:
+    that:
+      - matomo_latest_version is match('^6\.[0-9]+\.[0-9]+$')
+      - matomo_installed_version is undefined or matomo_installed_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
 
 - name: Manage Matomo Installation
   block:
@@ -57,7 +64,7 @@
         group: "{{ matomo_group }}"
     - name: Upgrade if necessary
       ansible.builtin.command:
-        cmd: "'{{ matomo_deploy_dir }}/console' core:update"
+        cmd: "'{{ matomo_deploy_dir }}/console' core:update --yes"
       become: true
       become_user: "{{ matomo_user }}"
       when:
@@ -72,7 +79,9 @@
       when:
         - matomo_installed_version is defined
         - not (matomo_config.stat.exists | default(false))
-  when: matomo_installed_version is undefined or matomo_installed_version != matomo_latest_version
+  when: >-
+    matomo_installed_version is undefined or
+    matomo_installed_version is version(matomo_latest_version, '<', version_type='semver')
 
 - name: Create docroot if missing
   ansible.builtin.file:
